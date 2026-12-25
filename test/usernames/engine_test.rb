@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "active_record/fixtures"
 require "open3"
+require "tmpdir"
 
 # What a catch-all route points at (recognize_path wants the controller to exist).
 class PagesController < ActionController::Base; end
@@ -27,7 +29,7 @@ class EngineTest < UsernamesTestCase
   # So a key in the app's own config/locales always wins.
   def test_its_locale_files_load_before_the_apps
     paths = I18n.load_path.map(&:to_s)
-    app_file = paths.index { |path| path.end_with?("test/fixtures/locales/app.en.yml") }
+    app_file = paths.index { |path| path.end_with?("test/host/locales/app.en.yml") }
 
     refute_nil app_file, "the test app's locale file is loaded"
     engine_locales.each { |path| assert_operator paths.index(path), :<, app_file, path }
@@ -36,6 +38,19 @@ class EngineTest < UsernamesTestCase
 
   def test_its_locale_files_are_loaded_once
     assert_equal engine_locales.uniq, engine_locales
+  end
+
+  # A Git checkout under a host app's root can add our test/fixtures to
+  # its fixture paths. Every nested .yml there becomes a database table.
+  def test_a_host_loading_all_fixtures_only_finds_its_own_tables
+    Dir.mktmpdir do |directory|
+      File.write(File.join(directory, "users.yml"), "ana:\n  username: ana\n")
+      host = Class.new { include ActiveRecord::TestFixtures }
+      host.fixture_paths = [directory, FIXTURES]
+      host.fixtures :all
+
+      assert_equal ["users"], host.fixture_table_names
+    end
   end
 
   def test_extends_active_record_with_has_username
