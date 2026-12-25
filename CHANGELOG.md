@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-25
+
 ### Fixed
 
 - Pages that use only server-side username checks no longer preload the two optional JavaScript modules. Both import paths still resolve for apps that register the live check.
