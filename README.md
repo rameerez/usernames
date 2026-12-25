@@ -337,7 +337,9 @@ An availability endpoint tells anyone which names exist — that is its job — 
 | Route | appended after your routes, named `usernames_availability`, at `config.availability.path` (`/usernames/availability`), no format. Its first segment (`usernames`) is reserved like any of your routes | `config.availability.path = nil`, or draw a route of that name yourself |
 | Rate limit | `config.availability.rate_limit = { to: 30, within: 1.minute }`, counted in `config.availability.rate_limit_store` (default `Rails.cache`, read once at boot) | — (point it at a store that counts) |
 | Form helpers | `f.username_field` / `f.username_status` on every form builder | `availability: false`, `static: true`, or don't use them |
-| JavaScript | with importmap-rails, the pins `usernames` and `usernames/username-check`; Propshaft and Sprockets serve them | leave out `import "usernames"` |
+| JavaScript | importmap-rails pins `usernames` and `usernames/username-check` with `preload: false`. Propshaft and Sprockets serve them | omit both imports |
+
+Both names stay in the import map, even if you supply your own availability route. Pages download the live check only when they import it. An import in `application.js` loads it on every page that uses that entry point. For server-side validation alone, omit the imports and set `config.availability.path = nil` to skip the built-in route.
 
 `import "usernames"` imports your `controllers/application` (stimulus-rails' generated file, which exports `application`) and registers `username-check` on it, once. Starting Stimulus some other way? Import the controller alone and register it yourself:
 
