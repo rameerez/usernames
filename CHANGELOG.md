@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Fixed
+
+- Pages that use only server-side username checks no longer preload the two optional JavaScript modules. Both import paths still resolve for apps that register the live check.
+
 ## [0.2.0] - 2026-10-27
 
 The live availability check moves into the gem. In 0.1 it was a generator that copied a controller, a route, a Stimulus controller and a partial into every app, each yours to keep in step with the gem; now the engine ships all of it, and in an app on the conventional importmap + Stimulus setup a username field that checks names as people type is four lines: `gem "usernames"`, `has_username :handle`, `<%= f.username_field :handle %> <%= f.username_status :handle %>` and `import "usernames"` — with no copied username implementation left in the app. `has_username` also learns three options that apps were writing by hand around it.

@@ -249,7 +249,7 @@ class EngineTest < UsernamesTestCase
     assert_nil config.importmap
   end
 
-  def test_with_importmap_the_pins_and_the_sweeper_are_added
+  def test_with_importmap_the_map_path_and_the_sweeper_are_added
     config = ActiveSupport::OrderedOptions.new
     config.importmap = ActiveSupport::OrderedOptions.new
     config.importmap.paths = []
@@ -259,9 +259,6 @@ class EngineTest < UsernamesTestCase
 
     assert_equal [Usernames::Engine.root.join("config/importmap.rb")], config.importmap.paths
     assert_equal [Usernames::Engine.root.join("app/assets/javascripts")], config.importmap.cache_sweepers
-    assert_equal ['pin "usernames", to: "usernames/index.js"',
-                  'pin "usernames/username-check", to: "usernames/username_check_controller.js"'],
-                 File.readlines(config.importmap.paths.first, chomp: true).grep(/^pin /)
   ensure
     Object.send(:remove_const, :Importmap) if Object.const_defined?(:Importmap, false)
   end

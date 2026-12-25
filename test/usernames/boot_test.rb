@@ -65,7 +65,9 @@ class BootTest < UsernamesTestCase
     if defined?(Importmap)
       result["pins"] = Rails.application.importmap.packages.keys
       if result["json"]
-        result["map"] = JSON.parse(Rails.application.importmap.to_json(resolver: ActionController::Base.helpers))["imports"]
+        tags = Nokogiri::HTML.fragment(ActionController::Base.helpers.javascript_importmap_tags)
+        result["map"] = JSON.parse(tags.at_css('script[type="importmap"]').text).fetch("imports")
+        result["preloads"] = tags.css('link[rel="modulepreload"]').map { |link| link["href"] }
       end
       result["compiled"] =
         if result["json"] # compiled for real; the manifest is JSON too
@@ -84,7 +86,10 @@ class BootTest < UsernamesTestCase
     root = File.join(ROOT, "tmp", "boot", "#{assets ? 'assets' : 'plain'}-#{eager_load ? 'eager' : 'lazy'}")
     FileUtils.rm_rf(root)
     FileUtils.mkdir_p(File.join(root, "config"))
-    File.write(File.join(root, "config", "importmap.rb"), "")
+    # A host pin with the default preload makes a missing set of links a failure too.
+    FileUtils.mkdir_p(File.join(root, "app/javascript"))
+    File.write(File.join(root, "app/javascript/application.js"), "")
+    File.write(File.join(root, "config", "importmap.rb"), 'pin "application"')
     File.write(File.join(root, "config", "database.yml"),
                "development:\n  adapter: sqlite3\n  database: \":memory:\"\n")
     env = { "APP_ROOT" => root, "WITH_ASSETS" => assets ? "1" : "0", "EAGER_LOAD" => eager_load ? "1" : "0",
@@ -125,6 +130,8 @@ class BootTest < UsernamesTestCase
 
     assert_match %r{\A/assets/usernames/index-\h+\.js\z}, result["map"]["usernames"]
     assert_match %r{\A/assets/usernames/username_check_controller-\h+\.js\z}, result["map"]["usernames/username-check"]
+    assert_equal [result["map"].fetch("application")], result["preloads"],
+                 "an app that never imports the live check should only preload its own entry point"
     assert_equal result["map"].values_at("usernames", "usernames/username-check").map { |path|
       path.delete_prefix("/assets/")
     },
