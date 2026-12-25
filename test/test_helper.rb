@@ -39,8 +39,9 @@ class TestApp < Rails::Application
 
   # The app's own locale files. Not config/locales: with the gem's root as the
   # app's root, that would be the engine's files a second time, and the engine
-  # test could not tell "engine first, app last" apart.
-  config.paths.add "config/locales", with: "test/fixtures/locales", glob: "**/*.{rb,yml}"
+  # test could not tell "engine first, app last" apart. Keep locale YAML
+  # out of test/fixtures, where Rails treats it as database fixtures.
+  config.paths.add "config/locales", with: "test/host/locales", glob: "**/*.{rb,yml}"
   # Likewise the app's lib/tasks (it has none): the engine's are loaded by
   # the engine, as in a real app.
   config.paths.add "lib/tasks", with: "test/fixtures/tasks", glob: "**/*.rake"
